@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fox Communities MRM — Staff Dashboard Prototype</title>
+<style>
+/* ── Design tokens ──────────────────────────────────────────────────────────
+   Fox Communities CU palette: deep navy + copper teal + alert amber
+   Signature element: the "journey pulse" — a live-updating indicator
+   that shows member engagement as heartbeat activity
+*/
+:root {
+  --fox-navy:    #1F3864;
+  --fox-navy-md: #2E4D8E;
+  --fox-teal:    #0D7A7A;  /* darker teal than gold — distinct from generic */
+  --fox-teal-lt: #E6F4F4;
+  --fox-copper:  #B87333;  /* copper — credit union heritage, not generic gold */
+  --fox-copper-lt:#FDF5EC;
+  --fox-sage:    #4A7C59;  /* sage green — member health/wellbeing metaphor */
+  --fox-sage-lt: #EBF4EE;
+  --fox-slate:   #3D4F6B;
+  --fox-steel:   #546E7A;
+  --fox-off:     #F4F6F9;
+  --fox-white:   #FFFFFF;
+  --fox-border:  #DDE3EC;
+  --fox-text:    #1A2332;
+  --fox-mid:     #4A5568;
+
+  /* Status */
+  --status-activated: #0D7A7A;
+  --status-engaged:   #4A7C59;
+  --status-pending:   #B87333;
+  --status-overdue:   #C62828;
+  --status-deepen:    #5C3A9D;
+  --status-enrolled:  #1565C0;
+
+  /* NBA */
+  --nba-high:   #B5360A;
+  --nba-med:    #B87333;
+  --nba-high-lt:#FDF0EB;
+
+  --sidebar: 220px;
+  --header:  56px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, 'Inter', 'Segoe UI', Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fox-text);
+  background: var(--fox-off);
+  overflow-x: hidden;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.app-header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--header);
+  background: var(--fox-navy);
+  display: flex; align-items: center; padding: 0 20px;
+  z-index: 1000; gap: 14px;
+  border-bottom: 2px solid var(--fox-copper);
+}
+.app-logo {
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--fox-copper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; color: var(--fox-navy);
+}
+.logo-text { color: #fff; font-size: 15px; font-weight: 700; }
+.logo-sub { color: rgba(255,255,255,0.45); font-size: 11px; font-weight: 400; }
+.header-spacer { flex: 1; }
+.header-branch {
+  color: rgba(255,255,255,0.6); font-size: 12px;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px; padding: 3px 12px;
+}
+.header-user {
+  display: flex; align-items: center; gap: 8px;
+  color: rgba(255,255,255,0.8); font-size: 13px;
+}
+.user-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--fox-teal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+}
+.live-pill {
+  background: rgba(13,122,122,0.3); border: 1px solid var(--fox-teal);
+  color: #5DD5D5; border-radius: 20px; padding: 2px 10px;
+  font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 5px;
+}
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #5DD5D5; animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  position: fixed; top: var(--header); left: 0; bottom: 0;
+  width: var(--sidebar);
+  background: var(--fox-white);
+  border-right: 1px solid var(--fox-border);
+  overflow-y: auto; z-index: 100;
+  display: flex; flex-direction: column;
+}
+.sidebar-section { padding: 16px 0 8px; }
+.sidebar-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  color: var(--fox-steel); text-transform: uppercase;
+  padding: 0 16px 8px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px; cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: all 0.15s; text-decoration: none;
+  color: var(--fox-mid); font-size: 13px;
+}
+.nav-item:hover { background: var(--fox-off); color: var(--fox-navy); border-left-color: var(--fox-border); }
+.nav-item.active { background: #EEF2FF; color: var(--fox-navy); border-left-color: var(--fox-navy); font-weight: 600; }
+.nav-icon {
+  width: 26px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.nav-badge {
+  margin-left: auto; font-size: 10px; font-weight: 700;
+  background: var(--status-overdue); color: #fff;
+  border-radius: 10px; padding: 1px 6px;
+}
+
+/* Member list in sidebar */
+.member-list { padding: 8px 10px; }
+.member-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.1s; margin-bottom: 2px;
+}
+.member-row:hover { background: var(--fox-off); }
+.member-row.selected { background: #EEF2FF; }
+.member-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.member-info { flex: 1; min-width: 0; }
+.member-name { font-size: 12.5px; font-weight: 600; color: var(--fox-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.member-state { font-size: 10.5px; color: var(--fox-steel); }
+.member-alert { font-size: 10px; color: var(--status-overdue); font-weight: 700; flex-shrink: 0; }
+
+/* ── Main Content ────────────────────────────────────────────────────────── */
+.main {
+  margin-left: var(--sidebar); margin-top: var(--header);
+  padding: 24px; min-height: calc(100vh - var(--header));
+}
+
+/* ── Member 360 Panel ────────────────────────────────────────────────────── */
+.member-header {
+  background: var(--fox-navy);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  display: flex; align-items: center; gap: 18px;
+  position: relative; overflow: hidden;
+}
+.member-header::before {
+  content: '';
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: 200px;
+  background: linear-gradient(135deg, transparent, rgba(13,122,122,0.15));
+}
+.m-avatar-lg {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--fox-teal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+.m-name { font-size: 20px; font-weight: 700; color: #fff; }
+.m-meta { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+.m-chips { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.m-chip {
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; color: #fff;
+}
+.journey-progress { flex: 1; }
+.jp-label { font-size: 10px; color: rgba(255,255,255,0.4); margin-bottom: 6px; letter-spacing: 0.5px; }
+.jp-stages { display: flex; gap: 3px; }
+.jp-stage {
+  flex: 1; height: 6px; border-radius: 3px;
+  background: rgba(255,255,255,0.12);
+  transition: background 0.3s;
+}
+.jp-stage.done { background: var(--fox-copper); }
+.jp-stage.current { background: #fff; animation: stage-pulse 2s infinite; }
+@keyframes stage-pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.jp-names { display: flex; gap: 3px; margin-top: 4px; }
+.jp-name { flex: 1; font-size: 8px; color: rgba(255,255,255,0.35); text-align: center; }
+.jp-name.current { color: rgba(255,255,255,0.8); font-weight: 600; }
+
+/* ── Grid layout ─────────────────────────────────────────────────────────── */
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.two-col   { display: grid; grid-template-columns: 1fr 1fr;     gap: 16px; margin-bottom: 16px; }
+.card {
+  background: var(--fox-white); border-radius: var(--radius-md);
+  border: 1px solid var(--fox-border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px 0; margin-bottom: 12px;
+}
+.card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--fox-teal); }
+.card-body { padding: 0 16px 16px; }
+
+/* ── NBA Card ─────────────────────────────────────────────────────────────── */
+.nba-card { background: var(--nba-high-lt); border-color: #F5A88E; }
+.nba-card .card-title { color: var(--nba-high); }
+.nba-offer-name { font-size: 16px; font-weight: 700; color: var(--nba-high); margin-bottom: 4px; }
+.nba-score-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.nba-score-bar { flex: 1; height: 6px; background: #F5C4B0; border-radius: 3px; overflow: hidden; }
+.nba-score-fill { height: 100%; background: var(--nba-high); border-radius: 3px; transition: width 1s ease; }
+.nba-score-val { font-size: 12px; font-weight: 700; color: var(--nba-high); white-space: nowrap; }
+.talking-point {
+  background: #FFF8F0; border: 1px solid #FDDCBB;
+  border-radius: var(--radius-sm); padding: 8px 12px;
+  font-size: 12px; color: #7A4010;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+
+/* ── Contact / Account ────────────────────────────────────────────────────── */
+.field-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--fox-border); }
+.field-row:last-child { border-bottom: none; }
+.field-label { font-size: 11px; color: var(--fox-steel); }
+.field-val { font-size: 12.5px; font-weight: 600; color: var(--fox-text); }
+.field-val.masked { letter-spacing: 2px; font-family: monospace; }
+
+/* ── Interaction history ─────────────────────────────────────────────────── */
+.int-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--fox-border); }
+.int-row:last-child { border-bottom: none; }
+.int-date { font-size: 10.5px; color: var(--fox-steel); width: 38px; flex-shrink: 0; padding-top: 2px; }
+.int-channel {
+  font-size: 10px; font-weight: 700; color: #fff; padding: 2px 6px;
+  border-radius: 4px; flex-shrink: 0; margin-top: 1px;
+}
+.int-desc { font-size: 12.5px; color: var(--fox-text); flex: 1; }
+.int-note-btn { font-size: 11px; color: var(--fox-teal); cursor: pointer; text-decoration: underline; white-space: nowrap; }
+
+/* ── Actions panel ───────────────────────────────────────────────────────── */
+.action-btn {
+  width: 100%; padding: 10px 14px; border-radius: var(--radius-sm);
+  border: none; cursor: pointer; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  transition: filter 0.15s, transform 0.1s;
+  margin-bottom: 8px; text-align: left;
+}
+.action-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.action-btn:active { transform: translateY(0); }
+.action-btn.primary   { background: var(--fox-navy); color: #fff; }
+.action-btn.teal      { background: var(--fox-teal); color: #fff; }
+.action-btn.copper    { background: var(--fox-copper); color: #fff; }
+.action-btn.sage      { background: var(--fox-sage); color: #fff; }
+.action-btn.slate     { background: var(--fox-slate); color: #fff; }
+.action-btn.danger    { background: #C62828; color: #fff; }
+.action-btn.outline   { background: transparent; color: var(--fox-navy); border: 1.5px solid var(--fox-border); }
+
+/* ── KPI tiles ───────────────────────────────────────────────────────────── */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.kpi-tile {
+  background: var(--fox-white); border-radius: var(--radius-md);
+  border: 1px solid var(--fox-border); padding: 16px;
+  text-align: center; transition: box-shadow 0.2s;
+}
+.kpi-tile:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.kpi-val { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 2px; }
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--fox-steel); }
+.kpi-target { font-size: 11px; margin-top: 4px; }
+.kpi-warn .kpi-val { color: var(--nba-med); }
+.kpi-good .kpi-val { color: var(--fox-sage); }
+.kpi-alert .kpi-val { color: var(--status-overdue); }
+.kpi-info .kpi-val { color: var(--fox-teal); }
+
+/* ── Journey funnel ─────────────────────────────────────────────────────── */
+.funnel-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.funnel-label { font-size: 11px; font-weight: 600; width: 130px; flex-shrink: 0; }
+.funnel-bar-wrap { flex: 1; height: 20px; background: var(--fox-off); border-radius: 4px; overflow: hidden; }
+.funnel-bar { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 10px; font-weight: 700; color: #fff; transition: width 1.2s ease; }
+.funnel-count { font-size: 13px; font-weight: 700; width: 28px; text-align: right; flex-shrink: 0; }
+
+/* ── Needs attention queue ────────────────────────────────────────────────── */
+.attn-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--fox-border);
+  cursor: pointer; transition: background 0.1s; border-radius: 4px;
+}
+.attn-row:hover { background: var(--fox-off); }
+.attn-row:last-child { border-bottom: none; }
+.attn-name { font-size: 13px; font-weight: 600; flex: 1; }
+.attn-state { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+.attn-channel { font-size: 11px; color: var(--fox-steel); width: 70px; }
+.attn-action { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 4px; border: none; cursor: pointer; color: #fff; }
+
+/* ── Modal / toast ───────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--fox-navy); color: #fff; border-radius: var(--radius-md);
+  padding: 12px 20px; font-size: 13px; font-weight: 500;
+  border-left: 4px solid var(--fox-copper);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  z-index: 9999; opacity: 0; transform: translateY(12px);
+  transition: all 0.3s ease; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── Prototype banner ────────────────────────────────────────────────────── */
+.proto-banner {
+  background: linear-gradient(135deg, var(--fox-teal), #0A5F5F);
+  color: #fff; padding: 8px 16px; text-align: center;
+  font-size: 12px; font-weight: 500; position: sticky; bottom: 0;
+  border-top: 1px solid rgba(255,255,255,0.15);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.proto-chip {
+  background: rgba(255,255,255,0.2); border-radius: 20px;
+  padding: 2px 10px; font-weight: 700; font-size: 11px;
+}
+
+/* ── View tabs ───────────────────────────────────────────────────────────── */
+.view-tabs { display: flex; gap: 4px; margin-bottom: 18px; }
+.view-tab {
+  padding: 7px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1.5px solid var(--fox-border);
+  background: var(--fox-white); color: var(--fox-mid);
+  transition: all 0.15s;
+}
+.view-tab:hover { border-color: var(--fox-teal); color: var(--fox-teal); }
+.view-tab.active { background: var(--fox-navy); color: #fff; border-color: var(--fox-navy); }
+
+/* ── Spec annotation ─────────────────────────────────────────────────────── */
+.spec-badge {
+  display: inline-block; background: #EEF2FF;
+  color: var(--fox-navy-md); border: 1px solid #C7D2FE;
+  border-radius: 4px; padding: 1px 6px; font-size: 10px;
+  font-family: monospace; font-weight: 600; cursor: help;
+  position: relative;
+}
+.spec-badge:hover::after {
+  content: attr(data-spec);
+  position: absolute; bottom: 100%; left: 0; z-index: 100;
+  background: var(--fox-navy); color: #fff;
+  padding: 6px 10px; border-radius: 6px; font-size: 11px;
+  white-space: nowrap; pointer-events: none; margin-bottom: 4px;
+  font-family: -apple-system, Arial, sans-serif; font-weight: 400;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: #CBD5E0; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-logo">
+    <div class="logo-mark">F</div>
+    <div>
+      <div class="logo-text">Fox MRM</div>
+      <div class="logo-sub">Member Relationship Management</div>
+    </div>
+  </div>
+  <div class="header-spacer"></div>
+  <div class="live-pill"><div class="live-dot"></div> Live</div>
+  <div class="header-branch">Appleton Main Branch</div>
+  <div class="header-user">
+    <div class="user-avatar">JK</div>
+    Jennifer K. — Advisor
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Views</div>
+    <a class="nav-item" onclick="switchView('monitor')" id="nav-monitor" href="#">
+      <div class="nav-icon" style="background:#E0F7FA; color:var(--fox-teal);">📊</div>
+      Journey Monitor
+    </a>
+    <a class="nav-item active" onclick="switchView('member360')" id="nav-member360" href="#">
+      <div class="nav-icon" style="background:#EEF2FF; color:var(--fox-navy);">👤</div>
+      Member 360
+    </a>
+    <a class="nav-item" onclick="switchView('queue')" id="nav-queue" href="#">
+      <div class="nav-icon" style="background:#FFEBEE; color:#C62828;">🚨</div>
+      Needs Attention
+      <span class="nav-badge">8</span>
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Recent Members</div>
+    <div class="member-list" id="memberList"></div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Prototype Info</div>
+    <div style="padding:0 10px 12px; font-size:11px; color:var(--fox-steel); line-height:1.5;">
+      Generated by <strong style="color:var(--nba-high);">Claude Design</strong> from:<br>
+      LDM MEMBER entity + RBAC Advisor role<br>
+      + CJM pain points → FR-M360-001<br><br>
+      <span style="font-family:monospace; background:var(--fox-off); padding:2px 5px; border-radius:3px; font-size:10px;">Prototype v0.1 · Sprint 0</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- VIEW: MEMBER 360 -->
+  <div id="view-member360">
+    <!-- Member header -->
+    <div class="member-header" id="memberHeader">
+      <!-- populated by JS -->
+    </div>
+
+    <!-- Tab switcher -->
+    <div class="view-tabs">
+      <div class="view-tab active" onclick="switchTab('overview', this)">Overview</div>
+      <div class="view-tab" onclick="switchTab('journey', this)">Journey History</div>
+      <div class="view-tab" onclick="switchTab('accounts', this)">Accounts</div>
+      <div class="view-tab" onclick="switchTab('comms', this)">Communications</div>
+    </div>
+
+    <!-- OVERVIEW tab -->
+    <div id="tab-overview">
+      <div class="three-col">
+        <!-- Contact card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Contact <span class="spec-badge" data-spec="LDM: mobile_phone E.164, email, preferred_channel ENUM">FR-M360-001</span></span>
+          </div>
+          <div class="card-body" id="contactCard"></div>
+        </div>
+
+        <!-- NBA Card -->
+        <div class="card nba-card">
+          <div class="card-header">
+            <span class="card-title">⚡ Next Best Action <span class="spec-badge" data-spec="FR-NBA-003: offer delivery — score 0.84 > threshold 0.72, day 23 > min 14">FR-NBA-003</span></span>
+          </div>
+          <div class="card-body">
+            <div class="nba-offer-name" id="nbaOfferName">Auto Loan Refinance</div>
+            <div class="nba-score-row">
+              <div class="nba-score-bar"><div class="nba-score-fill" id="nbaBar" style="width:84%"></div></div>
+              <div class="nba-score-val">Score: 0.84 · HIGH</div>
+            </div>
+            <div class="talking-point">
+              💡 <span id="nbaTalkingPoint">Maria has a Chase auto loan. Fox rate beats Chase by 1.2% — mention at Day 23 check-in.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Staff Actions <span class="spec-badge" data-spec="RBAC: Advisor role permissions — DESIGN.md Section 4.2">RBAC-ADV</span></span>
+          </div>
+          <div class="card-body">
+            <button class="action-btn primary" onclick="doAction('Called Maria — re: auto loan offer')">📞 Call Maria</button>
+            <button class="action-btn teal" onclick="doAction('SMS sent via Eltropy')">💬 Send SMS</button>
+            <button class="action-btn copper" onclick="doAction('NBA offer presented in-app')">⚡ Present Offer</button>
+            <button class="action-btn sage" onclick="doAction('Interaction logged')">📋 Log Interaction</button>
+            <button class="action-btn outline" onclick="doAction('Email drafted')">✉️ Send Email</button>
+            <button class="action-btn danger" onclick="doAction('Escalated to manager')">🚨 Escalate</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- Journey state card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Journey State <span class="spec-badge" data-spec="FR-ORCH-002: state machine — DESIGN.md 2.1 states">FR-ORCH-002</span></span>
+          </div>
+          <div class="card-body" id="journeyCard"></div>
+        </div>
+
+        <!-- Recent interactions -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Interactions <span class="spec-badge" data-spec="LDM: INTERACTION entity — channel ENUM, occurred_at, staff_notes">LDM-INT</span></span>
+          </div>
+          <div class="card-body" id="interactionsCard"></div>
+        </div>
+      </div>
+
+      <!-- Accounts row -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <span class="card-title">Accounts <span class="spec-badge" data-spec="LDM: ACCOUNT entity — balance cached, CORE = source of truth (SOT A-04)">SOT-A-04</span></span>
+          <span style="font-size:11px; color:var(--fox-steel);">Balance as of 9:14 AM today · Source: Core Banking</span>
+        </div>
+        <div class="card-body" id="accountsCard"></div>
+      </div>
+    </div>
+
+    <!-- JOURNEY HISTORY tab -->
+    <div id="tab-journey" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Journey Event Log <span class="spec-badge" data-spec="FR-ORCH-003 + event-sourced journal — DESIGN.md 2.1">FR-ORCH-003</span></span>
+        </div>
+        <div class="card-body" id="journeyHistory"></div>
+      </div>
+    </div>
+
+    <!-- COMMUNICATIONS tab -->
+    <div id="tab-comms" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Communication Log <span class="spec-badge" data-spec="FR-COMM-001: every communication logged — channel, template_id, delivery status">FR-COMM-001</span></span>
+        </div>
+        <div class="card-body" id="commsLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: JOURNEY MONITOR -->
+  <div id="view-monitor" style="display:none;">
+    <h2 style="font-size:18px;font-weight:700;color:var(--fox-navy);margin-bottom:16px;">Onboarding Monitor — Live
+      <span class="spec-badge" style="margin-left:8px;" data-spec="FR-ORCH-003, FR-ACT-003 — Analytics DESIGN.md 2.5">FR-ACT-003</span>
+    </h2>
+
+    <!-- KPI Tiles -->
+    <div class="kpi-grid">
+      <div class="kpi-tile kpi-warn">
+        <div class="kpi-val">87%</div>
+        <div class="kpi-label">Activation Rate (72 hr)</div>
+        <div class="kpi-target" style="color:var(--nba-med);">Target ≥90% · 3 pts below</div>
+      </div>
+      <div class="kpi-tile kpi-info">
+        <div class="kpi-val" id="activeCount">142</div>
+        <div class="kpi-label">Active Members</div>
+        <div class="kpi-target" style="color:var(--fox-teal);">Trend ↑ +8 this week</div>
+      </div>
+      <div class="kpi-tile kpi-good">
+        <div class="kpi-val">3.2%</div>
+        <div class="kpi-label">Follow-Up Drop Rate</div>
+        <div class="kpi-target" style="color:var(--fox-sage);">Target &lt;5% ✅</div>
+      </div>
+      <div class="kpi-tile kpi-alert" style="cursor:pointer;" onclick="switchView('queue')">
+        <div class="kpi-val">8</div>
+        <div class="kpi-label">Needs Attention</div>
+        <div class="kpi-target" style="color:var(--status-overdue);">Tap to review →</div>
+      </div>
+    </div>
+
+    <!-- Funnel + queue side by side -->
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Journey Funnel — Live</span></div>
+        <div class="card-body" id="funnelViz"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" style="color:var(--status-overdue);">🚨 Needs Attention</span>
+          <span style="font-size:11px;color:var(--fox-steel);">8 members</span>
+        </div>
+        <div class="card-body" id="attnQueue"></div>
+      </div>
+    </div>
+
+    <!-- Activation trend -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Activation Rate — 7 Day Trend</span>
+        <span style="font-size:11px;color:var(--nba-med);">⚠️ Below 90% SLA — supervisor notified</span>
+      </div>
+      <div class="card-body">
+        <div style="display:flex; align-items:flex-end; gap:10px; height:80px; padding-top:8px; position:relative;">
+          <div style="position:absolute;top:0;left:0;right:0;height:1px;background:#ddd;border-top:1.5px dashed #BBB;">
+            <span style="font-size:9px;color:#BBB;position:absolute;right:0;top:-14px;">90% SLA</span>
+          </div>
+          <!-- bars -->
+          <div id="trendBars" style="display:flex; align-items:flex-end; gap:10px; width:100%; height:100%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW: NEEDS ATTENTION QUEUE -->
+  <div id="view-queue" style="display:none;">
+    <h2 style="font-size:18px;font-weight:700;color:var(--fox-navy);margin-bottom:16px;">Needs Attention Queue
+      <span class="spec-badge" style="margin-left:8px;" data-spec="FR-ACT-002: 48h non-activation → ACTIVATION_OVERDUE → staff alert">FR-ACT-002</span>
+    </h2>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" style="color:var(--status-overdue);">Members Requiring Follow-Up</span>
+        <span style="font-size:11px;color:var(--fox-steel);">Sorted by days overdue</span>
+      </div>
+      <div class="card-body" id="fullQueue"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Prototype attribution banner -->
+<div class="proto-banner">
+  <span class="proto-chip">Claude Design Prototype</span>
+  Generated from: LDM + RBAC Matrix + CJM Pain Points + FR-M360-001 + FR-NBA-003 + Analytics DESIGN.md
+  <span class="proto-chip">Sprint 0 · UX Validation Gate</span>
+  <span style="opacity:0.6;font-size:11px;">· Figma handoff pending · Fox brand tokens TBD</span>
+</div>
+
+<script>
+// ── Data ────────────────────────────────────────────────────────────────────
+const members = [
+  {
+    id:"M-001247", initials:"MC", color:"#0D7A7A",
+    name:"Maria Chen", since:"March 2026", accountNo:"8472",
+    state:"ENGAGED → DEEPEN READY", day:23,
+    contact:{phone:"(920) 867-5309",email:"maria.chen@email.com",city:"Appleton, WI 54911",channel:"Digital"},
+    journey:{current:"DEEPEN_READY", stages:["ENROLLED","WELCOME_SENT","ACTIVATION_PENDING","ACTIVATED","ENGAGED","DEEPEN_READY"],
+             doneUpTo:5, loginCount:12, firstLogin:"March 3", lastSeen:"Today 9:14 AM"},
+    accounts:[
+      {type:"Savings",num:"••••8472",balance:"$4,280.33",status:"ACTIVE",opened:"March 2, 2026"},
+      {type:"Checking",num:"NEW",balance:"—",status:"OFFER PENDING",opened:"—"},
+    ],
+    nba:{product:"Auto Loan Refinance",score:0.84,confidence:"HIGH",
+         talking:"Maria has a Chase auto loan. Fox rate beats Chase by 1.2% — mention at Day 23 check-in."},
+    interactions:[
+      {date:"Today",channel:"SMS",channelColor:"#0D7A7A",desc:"Welcome nudge — Day 23 (automated)"},
+      {date:"Jun 14",channel:"App",channelColor:"#1565C0",desc:"Balance check + transfer initiated"},
+      {date:"Jun 10",channel:"App",channelColor:"#1565C0",desc:"Bill pay feature enrolled"},
+      {date:"Jun 7", channel:"App",channelColor:"#1565C0",desc:"Savings goal set ($8,000 target)"},
+      {date:"Jun 3", channel:"Branch",channelColor:"#4A7C59",desc:"Account opening — Appleton Main"},
+    ],
+    journeyEvents:[
+      {ts:"Today 9:08",event:"NBA_SCORE_THRESHOLD_MET",detail:"AUTO_LOAN_REFINANCE score crossed 0.72 → journey → DEEPEN_READY",type:"ai"},
+      {ts:"Jun 14 11:23",event:"MEMBER_LOGIN",detail:"12th login in 23 days. Engagement: HIGH",type:"member"},
+      {ts:"Jun 12 14:10",event:"NUDGE_SMS_SENT",detail:"Day-21 check-in SMS via Eltropy — delivered",type:"system"},
+      {ts:"Jun 7 10:05",event:"MEMBER_FEATURE_USED",detail:"Savings goal feature activated in app",type:"member"},
+      {ts:"Jun 3 15:22",event:"MEMBER_ACTIVATED",detail:"First digital login — 4 hours after account opening",type:"member"},
+      {ts:"Jun 3 14:55",event:"WELCOME_SMS_DELIVERED",detail:"ONBOARDING_WELCOME_SMS_V1 delivered to (920) 867-5309",type:"system"},
+      {ts:"Jun 3 14:52",event:"MEMBER_360_CREATED",detail:"Member 360 profile instantiated from ACCOUNT_CREATED event",type:"system"},
+      {ts:"Jun 3 14:51",event:"ACCOUNT_CREATED",detail:"Savings account opened at Appleton Main (branch channel)",type:"core"},
+    ],
+    comms:[
+      {date:"Today",template:"ONBOARDING_NUDGE_SMS_V1",channel:"SMS",status:"DELIVERED",
+       content:"Hi Maria, your Fox account is all set. Auto loan rates worth knowing: fox.link/rates"},
+      {date:"Jun 12",template:"ONBOARDING_NBA_OFFER_V1",channel:"SMS",status:"OPENED",
+       content:"Hi Maria, based on your savings progress, you may qualify for a better auto rate..."},
+      {date:"Jun 3",template:"ONBOARDING_WELCOME_SMS_V1",channel:"SMS",status:"DELIVERED",
+       content:"Hi Maria! Welcome to Fox Communities CU. Your account is ready. Log in: fox.link/app"},
+    ]
+  },
+  {
+    id:"M-002891", initials:"TJ", color:"#C62828",
+    name:"Johnson, T.", since:"May 2026", accountNo:"2209",
+    state:"ACTIVATION OVERDUE", day:4,
+    contact:{phone:"(920) 441-8823",email:"tjohnson@work.com",city:"Neenah, WI 54956",channel:"Branch"},
+    journey:{current:"ACTIVATION_OVERDUE",stages:["ENROLLED","WELCOME_SENT","ACTIVATION_PENDING","ACTIVATED","ENGAGED","DEEPEN_READY"],doneUpTo:2,loginCount:0,firstLogin:"None",lastSeen:"Never"},
+    accounts:[{type:"Checking",num:"••••2209",balance:"$250.00",status:"ACTIVE",opened:"May 29, 2026"}],
+    nba:{product:"Digital Banking Enrollment",score:0.91,confidence:"HIGH",talking:"Member opened at branch but has never logged in digitally. Offer digital banking activation support call."},
+    interactions:[
+      {date:"Jun 14",channel:"SMS",channelColor:"#0D7A7A",desc:"Activation nudge #2 (automated)"},
+      {date:"Jun 12",channel:"SMS",channelColor:"#0D7A7A",desc:"Activation nudge #1 (automated)"},
+      {date:"May 29",channel:"Branch",channelColor:"#4A7C59",desc:"Account opening — Appleton Main"},
+    ],
+    journeyEvents:[
+      {ts:"Jun 14",event:"TIMER_14D_APPROACHING",detail:"No login in 14 days — approaching UNRESPONSIVE state",type:"system"},
+      {ts:"Jun 12",event:"NUDGE_SMS_SENT",detail:"Second nudge SMS sent — no response",type:"system"},
+      {ts:"Jun 10",event:"STAFF_ALERT_CREATED",detail:"Activation overdue alert → Jennifer K. notified",type:"system"},
+      {ts:"Jun 9",event:"TIMER_48H_ELAPSED",detail:"No login after 48h — state: ACTIVATION_OVERDUE",type:"system"},
+    ],
+    comms:[],
+  },
+  {
+    id:"M-003156", initials:"AP", color:"#5C3A9D",
+    name:"Patel, A.", since:"June 2026", accountNo:"7741",
+    state:"ACTIVATION OVERDUE", day:2,
+    contact:{phone:"(920) 553-7712",email:"anita.p@email.com",city:"Appleton, WI 54914",channel:"Digital"},
+    journey:{current:"ACTIVATION_OVERDUE",stages:["ENROLLED","WELCOME_SENT","ACTIVATION_PENDING","ACTIVATED","ENGAGED","DEEPEN_READY"],doneUpTo:2,loginCount:0,firstLogin:"None",lastSeen:"Email open only"},
+    accounts:[{type:"Savings",num:"••••7741",balance:"$1,000.00",status:"ACTIVE",opened:"June 12, 2026"}],
+    nba:{product:"Checking Account Bundle",score:0.78,confidence:"MEDIUM",talking:"New digital member with savings-only. Checking account cross-sell when activated."},
+    interactions:[
+      {date:"Jun 13",channel:"Email",channelColor:"#B87333",desc:"Welcome email opened (no click)"},
+      {date:"Jun 12",channel:"SMS",channelColor:"#0D7A7A",desc:"Welcome SMS delivered"},
+      {date:"Jun 12",channel:"Digital",channelColor:"#1565C0",desc:"Account opened online"},
+    ],
+    journeyEvents:[
+      {ts:"Jun 14",event:"TIMER_48H_ELAPSED",detail:"No login 48h post welcome — state: ACTIVATION_OVERDUE",type:"system"},
+      {ts:"Jun 13",event:"EMAIL_OPENED",detail:"Welcome email opened but activation link not clicked",type:"member"},
+    ],
+    comms:[],
+  }
+];
+
+const funnelData = [
+  {state:"ENROLLED",           n:12, fill:"#1565C0", pct:100},
+  {state:"WELCOME SENT",       n:8,  fill:"#0D7A7A", pct:82},
+  {state:"ACTIVATION PENDING", n:45, fill:"#B87333", pct:68},
+  {state:"ACTIVATED",          n:62, fill:"#4A7C59", pct:56},
+  {state:"ENGAGED",            n:11, fill:"#2E7D32", pct:42},
+  {state:"DEEPEN READY",       n:4,  fill:"#5C3A9D", pct:22},
+];
+
+const attnQueue = [
+  {name:"Johnson, T.",   state:"OVERDUE 4d", stateFill:"#C62828", channel:"No SMS",    action:"Call",   actionFill:"#1565C0"},
+  {name:"Williams, K.",  state:"OVERDUE 3d", stateFill:"#C62828", channel:"Email",     action:"Call",   actionFill:"#1565C0"},
+  {name:"Patel, A.",     state:"OVERDUE 2d", stateFill:"#C62828", channel:"SMS sent",  action:"Wait",   actionFill:"#B87333"},
+  {name:"Garcia, M.",    state:"OVERDUE 1d", stateFill:"#C62828", channel:"SMS sent",  action:"Wait",   actionFill:"#B87333"},
+  {name:"Kim, S.",       state:"ESCALATED",  stateFill:"#7A0000", channel:"Staff req", action:"Review", actionFill:"#5C3A9D"},
+  {name:"Brown, J.",     state:"OVERDUE 4d", stateFill:"#C62828", channel:"Bounced",   action:"Branch", actionFill:"#E65100"},
+  {name:"Adams, R.",     state:"OVERDUE 2d", stateFill:"#C62828", channel:"App nudge", action:"Wait",   actionFill:"#B87333"},
+  {name:"Torres, L.",    state:"OVERDUE 1d", stateFill:"#C62828", channel:"Email",     action:"Call",   actionFill:"#1565C0"},
+];
+
+const trendData = [
+  {day:"Mon",pct:72},{day:"Tue",pct:76},{day:"Wed",pct:80},
+  {day:"Thu",pct:78},{day:"Fri",pct:83},{day:"Sat",pct:86},{day:"Sun",pct:87}
+];
+
+const stateColors = {
+  ENROLLED:"#1565C0",WELCOME_SENT:"#0D7A7A",ACTIVATION_PENDING:"#B87333",
+  ACTIVATION_OVERDUE:"#C62828",ACTIVATED:"#4A7C59",ENGAGED:"#2E7D32",
+  DEEPEN_READY:"#5C3A9D",COMPLETE:"#1A237E",STAFF_ESCALATED:"#7A0000",
+  UNRESPONSIVE:"#455A64"
+};
+
+const stateLabels = {
+  ENROLLED:"Enrolled",WELCOME_SENT:"Welcome Sent",ACTIVATION_PENDING:"Activation Pending",
+  ACTIVATION_OVERDUE:"Activation Overdue",ACTIVATED:"Activated",ENGAGED:"Engaged",
+  DEEPEN_READY:"Deepen Ready",COMPLETE:"Complete",STAFF_ESCALATED:"Staff Escalated",
+  UNRESPONSIVE:"Unresponsive"
+};
+
+// ── State ──────────────────────────────────────────────────────────────────
+let currentMember = members[0];
+let currentView = 'member360';
+
+// ── Init ───────────────────────────────────────────────────────────────────
+function init() {
+  renderMemberList();
+  renderMember(currentMember);
+  renderMonitor();
+  renderQueue();
+  animateTrend();
+}
+
+// ── Member list ────────────────────────────────────────────────────────────
+function renderMemberList() {
+  const el = document.getElementById('memberList');
+  el.innerHTML = members.map((m,i) => `
+    <div class="member-row ${i===0?'selected':''}" onclick="selectMember(${i})" id="mrow-${i}">
+      <div class="member-avatar" style="background:${m.color}">${m.initials}</div>
+      <div class="member-info">
+        <div class="member-name">${m.name}</div>
+        <div class="member-state">${m.state}</div>
+      </div>
+      ${m.journey.current.includes("OVERDUE")||m.journey.current.includes("ESCALATED") ? '<div class="member-alert">!</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function selectMember(i) {
+  document.querySelectorAll('.member-row').forEach((r,j)=>r.classList.toggle('selected',j===i));
+  currentMember = members[i];
+  renderMember(currentMember);
+  if(currentView !== 'member360') switchView('member360');
+}
+
+// ── Member 360 render ──────────────────────────────────────────────────────
+function renderMember(m) {
+  const sc = stateColors[m.journey.current] || '#455A64';
+  const sl = stateLabels[m.journey.current] || m.journey.current;
+
+  // Header
+  document.getElementById('memberHeader').innerHTML = `
+    <div class="m-avatar-lg">${m.initials}</div>
+    <div style="flex:1">
+      <div class="m-name">${m.name}</div>
+      <div class="m-meta">Member since ${m.since} · Account #••••${m.accountNo}</div>
+      <div class="m-chips">
+        <span class="m-chip" style="background:${sc}">${sl}</span>
+        <span class="m-chip" style="background:rgba(255,255,255,0.12);color:#fff">Day ${m.day}</span>
+        <span class="m-chip" style="background:rgba(255,255,255,0.12);color:#fff">${m.contact.channel} channel</span>
+      </div>
+    </div>
+    <div class="journey-progress" style="max-width:260px">
+      <div class="jp-label">JOURNEY PROGRESS</div>
+      <div class="jp-stages">
+        ${m.journey.stages.map((st,i)=>`<div class="jp-stage ${i<m.journey.doneUpTo?'done':i===m.journey.doneUpTo?'current':''}"></div>`).join('')}
+      </div>
+      <div class="jp-names">
+        ${['Enroll','Welcome','Activate','Active','Engage','Deepen'].map((n,i)=>`<div class="jp-name ${i===m.journey.doneUpTo?'current':''}">${n}</div>`).join('')}
+      </div>
+    </div>
+  `;
+
+  // Contact
+  document.getElementById('contactCard').innerHTML = `
+    ${[['Phone',m.contact.phone],['Email',m.contact.email],['City',m.contact.city],['Channel',m.contact.channel]].map(([l,v])=>`
+      <div class="field-row"><span class="field-label">${l}</span><span class="field-val">${v}</span></div>
+    `).join('')}
+  `;
+
+  // NBA
+  document.getElementById('nbaOfferName').textContent = m.nba.product;
+  document.getElementById('nbaBar').style.width = Math.round(m.nba.score*100)+'%';
+  document.getElementById('nbaTalkingPoint').textContent = m.nba.talking;
+  document.querySelector('.nba-score-val').textContent = `Score: ${m.nba.score} · ${m.nba.confidence}`;
+
+  // Journey card
+  document.getElementById('journeyCard').innerHTML = `
+    <div style="background:${sc}15;border:1px solid ${sc}44;border-radius:6px;padding:10px 14px;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:700;color:${sc}">${sl}</div>
+      <div style="font-size:11px;color:var(--fox-steel);margin-top:2px;">
+        ${m.journey.loginCount} login${m.journey.loginCount!==1?'s':''} · First: ${m.journey.firstLogin} · Last: ${m.journey.lastSeen}
+      </div>
+    </div>
+    ${m.journey.current==='ACTIVATION_OVERDUE'?`
+    <div style="background:#FFF3E0;border:1px solid #FFCC80;border-radius:6px;padding:10px 14px;font-size:12px;color:#7A3E00;">
+      ⚠️ <strong>Activation overdue.</strong> Member has not logged in. Automated nudge sent. Consider personal outreach.
+    </div>`:
+    `<div style="background:var(--fox-sage-lt);border:1px solid #A5D6A7;border-radius:6px;padding:10px 14px;font-size:12px;color:var(--fox-sage);">
+      ✅ Member is progressing well. NBA offer ready to present.
+    </div>`
+    }
+  `;
+
+  // Interactions
+  document.getElementById('interactionsCard').innerHTML = m.interactions.map(int=>`
+    <div class="int-row">
+      <div class="int-date">${int.date}</div>
+      <div class="int-channel" style="background:${int.channelColor}">${int.channel}</div>
+      <div class="int-desc">${int.desc}</div>
+      <div class="int-note-btn" onclick="doAction('Note added')">Log note</div>
+    </div>
+  `).join('');
+
+  // Accounts
+  document.getElementById('accountsCard').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(${m.accounts.length},1fr);gap:12px">
+    ${m.accounts.map(a=>`
+      <div style="background:var(--fox-off);border-radius:8px;padding:14px">
+        <div style="font-size:12px;color:var(--fox-steel);margin-bottom:4px">${a.type}</div>
+        <div style="font-size:18px;font-weight:800;color:var(--fox-navy);margin-bottom:2px">${a.balance}</div>
+        <div style="font-size:11px;color:var(--fox-steel)">${a.num} · Opened ${a.opened}</div>
+        <div style="margin-top:6px">
+          <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${a.status==='ACTIVE'?'var(--fox-sage-lt)':'var(--fox-copper-lt)'};color:${a.status==='ACTIVE'?'var(--fox-sage)':'var(--fox-copper)'}">
+            ${a.status}
+          </span>
+        </div>
+      </div>
+    `).join('')}
+    </div>
+  `;
+
+  // Journey history
+  document.getElementById('journeyHistory').innerHTML = m.journeyEvents.map(ev=>{
+    const typeColors = {ai:C.purple,system:"#0D7A7A",member:"#4A7C59",core:"#1565C0"};
+    const tc = {ai:"#5C3A9D99",system:"#0D7A7A99",member:"#4A7C5999",core:"#1565C099"}[ev.type];
+    return `
+      <div style="display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--fox-border)">
+        <div style="font-size:10px;color:var(--fox-steel);width:80px;flex-shrink:0;padding-top:2px">${ev.ts}</div>
+        <div style="width:8px;border-left:3px solid ${tc};flex-shrink:0"></div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--fox-navy)">${ev.event}</div>
+          <div style="font-size:11.5px;color:var(--fox-mid)">${ev.detail}</div>
+        </div>
+        <div style="margin-left:auto;flex-shrink:0">
+          <span style="font-size:9px;font-weight:700;background:${tc};color:#fff;padding:2px 7px;border-radius:10px;text-transform:uppercase">${ev.type}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Comms log
+  document.getElementById('commsLog').innerHTML = m.comms.length > 0 ? m.comms.map(c=>`
+    <div style="padding:10px 0;border-bottom:1px solid var(--fox-border)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="font-size:10px;color:var(--fox-steel)">${c.date}</span>
+        <span style="font-size:10px;font-weight:700;background:${c.channel==='SMS'?'#0D7A7A':'#B87333'};color:#fff;padding:1px 7px;border-radius:10px">${c.channel}</span>
+        <span style="font-size:11px;font-weight:600;color:var(--fox-navy);font-family:monospace">${c.template}</span>
+        <span style="margin-left:auto;font-size:10px;font-weight:700;color:${c.status==='DELIVERED'?'var(--fox-sage)':c.status==='OPENED'?'var(--fox-teal)':'var(--fox-steel)'}">${c.status}</span>
+      </div>
+      <div style="font-size:12px;color:var(--fox-mid);font-style:italic">"${c.content}"</div>
+    </div>
+  `).join('') : '<div style="color:var(--fox-steel);font-size:13px;padding:8px 0">No communications recorded yet.</div>';
+}
+
+// ── Monitor render ─────────────────────────────────────────────────────────
+function renderMonitor() {
+  // Funnel
+  document.getElementById('funnelViz').innerHTML = funnelData.map(f=>`
+    <div class="funnel-row">
+      <div class="funnel-label" style="color:${f.fill}">${f.state}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${f.pct}%;background:${f.fill}">${f.n}</div>
+      </div>
+      <div class="funnel-count" style="color:${f.fill}">${f.n}</div>
+    </div>
+  `).join('');
+
+  // Attention queue
+  document.getElementById('attnQueue').innerHTML = attnQueue.slice(0,5).map(a=>`
+    <div class="attn-row">
+      <div class="attn-name">${a.name}</div>
+      <span class="attn-state" style="background:${a.stateFill};color:#fff">${a.state}</span>
+      <div class="attn-channel">${a.channel}</div>
+      <button class="attn-action" style="background:${a.actionFill}" onclick="doAction('${a.action} action taken for ${a.name}')">${a.action}</button>
+    </div>
+  `).join('');
+}
+
+// ── Queue render ─────────────────────────────────────────────────────────
+function renderQueue() {
+  document.getElementById('fullQueue').innerHTML = attnQueue.map(a=>`
+    <div class="attn-row" style="padding:12px 4px">
+      <div class="member-avatar" style="background:${a.stateFill};width:36px;height:36px;font-size:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0">${a.name.split(',')[0][0]+a.name.split(' ')[1]?.[0]||''}</div>
+      <div class="attn-name" style="font-size:14px">${a.name}</div>
+      <span class="attn-state" style="background:${a.stateFill};color:#fff">${a.state}</span>
+      <div class="attn-channel" style="width:90px;font-size:12px">${a.channel}</div>
+      <button class="attn-action" style="background:${a.actionFill};padding:5px 16px;font-size:12px" onclick="doAction('${a.action} for ${a.name}')">${a.action}</button>
+    </div>
+  `).join('');
+}
+
+// ── Trend animation ────────────────────────────────────────────────────────
+function animateTrend() {
+  const container = document.getElementById('trendBars');
+  if(!container) return;
+  container.innerHTML = trendData.map(t=>`
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <div style="font-size:10px;font-weight:700;color:${t.pct>=90?'var(--fox-sage)':t.pct>=85?'var(--nba-med)':'var(--status-overdue)'}">${t.pct}%</div>
+      <div style="width:100%;background:var(--fox-off);border-radius:4px 4px 0 0;overflow:hidden;height:60px;display:flex;align-items:flex-end">
+        <div style="width:100%;height:${t.pct}%;background:${t.pct>=90?'var(--fox-sage)':t.pct>=85?'var(--nba-med)':'var(--status-overdue)'};border-radius:4px 4px 0 0;transition:height 1s ease"></div>
+      </div>
+      <div style="font-size:10px;color:var(--fox-steel)">${t.day}</div>
+    </div>
+  `).join('');
+}
+
+// ── View switching ─────────────────────────────────────────────────────────
+function switchView(view) {
+  currentView = view;
+  ['monitor','member360','queue'].forEach(v=>{
+    const el = document.getElementById('view-'+v);
+    const nav = document.getElementById('nav-'+v);
+    if(el) el.style.display = v===view ? 'block' : 'none';
+    if(nav) nav.classList.toggle('active', v===view);
+  });
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['overview','journey','accounts','comms'].forEach(t=>{
+    const panel = document.getElementById('tab-'+t);
+    if(panel) panel.style.display = t===tab ? 'block' : 'none';
+  });
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function doAction(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✅ ' + msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ── Run ────────────────────────────────────────────────────────────────────
+const C = {purple:"#5C3A9D"};
+init();
+</script>
+</body>
+</html>

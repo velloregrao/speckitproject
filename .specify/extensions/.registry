@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "extensions": {
+    "agent-context": {
+      "version": "1.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:9a1dc02d2d0139bb03860392ecacef79183be2c442feda2f9ccaa4e5907b1e47",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.agent-context.update"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-06-23T11:47:19.877812+00:00"
+    },
+    "scope": {
+      "version": "1.0.0",
+      "source": "local",
+      "manifest_hash": "sha256:553f7b3acada294231f8e4790e057463a10372391ab91d168664714bde8a0dc3",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "claude": [
+          "speckit.scope.estimate",
+          "speckit.scope.compare",
+          "speckit.scope.creep",
+          "speckit.scope.budget"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-06-23T13:26:00.463967+00:00"
+    }
+  }
+}
